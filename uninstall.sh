@@ -12,10 +12,10 @@ BIN_DIR="$HOME/.local/bin"
 RUNTIME_DIR="$HOME/.netmon"
 
 LABELS=(
-  com.zaeem.netmon.heartbeat
-  com.zaeem.netmon.external-status
-  com.zaeem.netmon.outbound-snapshot
-  com.zaeem.netmon.lan-scan
+  dev.netmon.heartbeat
+  dev.netmon.external-status
+  dev.netmon.outbound-snapshot
+  dev.netmon.lan-scan
 )
 
 PURGE=0

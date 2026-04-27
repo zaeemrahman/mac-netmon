@@ -16,7 +16,7 @@ if [ "${1:-}" = "--baseline" ]; then
 fi
 
 echo "Running LAN scan (ping sweep, ~6s)..."
-if ! launchctl start com.zaeem.netmon.lan-scan 2>/dev/null; then
+if ! launchctl start dev.netmon.lan-scan 2>/dev/null; then
   echo "  warning: launchd job not loaded; run install.sh from the project folder."
   exit 1
 fi

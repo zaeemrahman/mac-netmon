@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
     <key>Label</key>
-    <string>com.zaeem.netmon.heartbeat</string>
+    <string>dev.netmon.heartbeat</string>
     <key>ProgramArguments</key>
     <array>
         <string>__NETMON_HOME__/workers/heartbeat.sh</string>

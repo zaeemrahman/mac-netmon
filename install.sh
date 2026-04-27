@@ -13,10 +13,10 @@ BIN_DIR="$HOME/.local/bin"
 RUNTIME_DIR="$HOME/.netmon"
 
 LABELS=(
-  com.zaeem.netmon.heartbeat
-  com.zaeem.netmon.external-status
-  com.zaeem.netmon.outbound-snapshot
-  com.zaeem.netmon.lan-scan
+  dev.netmon.heartbeat
+  dev.netmon.external-status
+  dev.netmon.outbound-snapshot
+  dev.netmon.lan-scan
 )
 
 echo "==> netmon install"
@@ -66,7 +66,7 @@ for label in "${LABELS[@]}"; do
 done
 
 echo "==> Loaded jobs"
-launchctl list | grep zaeem.netmon || echo "    (none — something went wrong)"
+launchctl list | grep dev.netmon || echo "    (none — something went wrong)"
 
 echo
 echo "Done."

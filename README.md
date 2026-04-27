@@ -38,10 +38,10 @@ netmon/
 │   ├── outbound-snapshot.sh    # per-5-min lsof of established connections
 │   └── lan-scan.sh             # per-hour LAN scan + baseline diff
 └── launchd/                    # plist templates with __NETMON_HOME__ / __HOME__ placeholders
-    ├── com.zaeem.netmon.heartbeat.plist
-    ├── com.zaeem.netmon.external-status.plist
-    ├── com.zaeem.netmon.outbound-snapshot.plist
-    └── com.zaeem.netmon.lan-scan.plist
+    ├── dev.netmon.heartbeat.plist
+    ├── dev.netmon.external-status.plist
+    ├── dev.netmon.outbound-snapshot.plist
+    └── dev.netmon.lan-scan.plist
 ```
 
 Runtime data lives in `~/.netmon/`:
@@ -225,8 +225,8 @@ LuLu has its own uninstaller bundled in the DMG.
 
 **Launchd jobs are loaded but logs aren't growing**
 - Check error files: `cat ~/.netmon/logs/_launchd-*.err`
-- Check job is loaded: `launchctl list | grep zaeem.netmon` (PID 0 means never run; `-` means loaded but waiting for next interval).
-- Force-run a job: `launchctl start com.zaeem.netmon.heartbeat`.
+- Check job is loaded: `launchctl list | grep dev.netmon` (PID 0 means never run; `-` means loaded but waiting for next interval).
+- Force-run a job: `launchctl start dev.netmon.heartbeat`.
 
 **`net-where` asks for password every time**
 - That's `mtr` needing root. To skip the prompt, either add a sudoers rule scoped to mtr only, or use the slower `traceroute` instead.

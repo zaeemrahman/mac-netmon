@@ -3,18 +3,18 @@
 <plist version="1.0">
 <dict>
     <key>Label</key>
-    <string>com.zaeem.netmon.lan-scan</string>
+    <string>dev.netmon.external-status</string>
     <key>ProgramArguments</key>
     <array>
-        <string>__NETMON_HOME__/workers/lan-scan.sh</string>
+        <string>__NETMON_HOME__/workers/external-status.sh</string>
     </array>
     <key>StartInterval</key>
-    <integer>3600</integer>
+    <integer>300</integer>
     <key>RunAtLoad</key>
-    <false/>
+    <true/>
     <key>StandardOutPath</key>
-    <string>__HOME__/.netmon/logs/_launchd-lan.out</string>
+    <string>__HOME__/.netmon/logs/_launchd-external.out</string>
     <key>StandardErrorPath</key>
-    <string>__HOME__/.netmon/logs/_launchd-lan.err</string>
+    <string>__HOME__/.netmon/logs/_launchd-external.err</string>
 </dict>
 </plist>
