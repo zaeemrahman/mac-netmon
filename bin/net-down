@@ -1,0 +1,62 @@
+#!/bin/bash
+# net-down — When was I offline / when did I crash?
+# Combines heartbeat-log gap analysis, pmset shutdown causes, and panic logs.
+
+set -u
+
+HEARTBEAT="$HOME/.netmon/logs/heartbeat.log"
+
+bold() { printf "\n\033[1m%s\033[0m\n" "$1"; }
+
+bold "Downtime windows (heartbeat gaps > 90s, last 7 days)"
+if [ ! -f "$HEARTBEAT" ]; then
+  echo "(no heartbeat log yet)"
+else
+  /usr/bin/awk -v cutoff="$(date -u -v-7d +"%Y-%m-%dT%H:%M:%SZ")" '
+    BEGIN { prev_ts=""; prev_epoch=0 }
+    function to_epoch(s,    cmd, e) {
+      cmd = "date -j -u -f \"%Y-%m-%dT%H:%M:%SZ\" \"" s "\" +%s 2>/dev/null"
+      cmd | getline e
+      close(cmd)
+      return e+0
+    }
+    {
+      ts=$1
+      if (ts < cutoff) next
+      epoch=to_epoch(ts)
+      if (prev_epoch > 0 && (epoch - prev_epoch) > 90) {
+        gap = epoch - prev_epoch
+        printf "  %s  →  %s   (gap: %d s = %d min)\n", prev_ts, ts, gap, gap/60
+      }
+      prev_ts=ts; prev_epoch=epoch
+    }
+  ' "$HEARTBEAT" || true
+fi
+
+bold "Shutdown causes (pmset log, last 7 days)"
+/usr/bin/pmset -g log 2>/dev/null \
+  | grep -E "Shutdown Cause|Previous Shutdown Cause|Wake from" \
+  | tail -30
+
+bold "Kernel panics (last 30 days)"
+panics="$(find /Library/Logs/DiagnosticReports -name '*.panic' -mtime -30 2>/dev/null)"
+if [ -z "$panics" ]; then
+  echo "  (none)"
+else
+  echo "$panics" | while read -r f; do
+    echo "  $(basename "$f")"
+  done
+fi
+
+bold "Reboot history (last 10)"
+/usr/bin/last reboot 2>/dev/null | head -10
+
+bold "How to read shutdown causes"
+cat <<'EOF'
+  5    = clean user shutdown
+  3    = hard restart (button held)
+  -60  = uncorrectable error
+  -64  = hardware power-off
+  -128 = power loss / unexpected
+  -86  = thermal shutdown
+EOF

@@ -1,0 +1,5 @@
+#!/bin/bash
+# net-speed — Real upload/download/ping right now.
+
+echo "Running speedtest..."
+/opt/homebrew/bin/speedtest --simple

@@ -1,0 +1,16 @@
+#!/bin/bash
+# net-where — Where is the latency? Shows hop-by-hop latency and packet loss
+# from this Mac to a target. Defaults to 1.1.1.1.
+#
+# Note: mtr requires root, so this prompts for sudo.
+#
+# Usage: net-where [target]
+
+target="${1:-1.1.1.1}"
+cycles="${NETMON_MTR_CYCLES:-30}"
+
+echo "mtr report: $target ($cycles cycles) — sudo required"
+echo "Read columns: Loss% (packet loss to that hop), Avg (avg latency in ms)."
+echo "First hops with high Loss/Avg = where the issue lives."
+echo
+sudo /opt/homebrew/bin/mtr --report --report-cycles "$cycles" "$target"

@@ -1,0 +1,28 @@
+#!/bin/bash
+# net-status — Is a major service down?
+# Live curl of Cloudflare/AWS status pages + recent tail of external.log.
+
+bold() { printf "\n\033[1m%s\033[0m\n" "$1"; }
+
+bold "Cloudflare status"
+cf="$(/usr/bin/curl -s --max-time 5 https://www.cloudflarestatus.com/api/v2/status.json 2>/dev/null | /opt/homebrew/bin/jq -r '"\(.status.indicator) — \(.status.description)"' 2>/dev/null)"
+echo "${cf:-(no response)}"
+
+bold "AWS status (recent incidents)"
+/usr/bin/curl -s --max-time 5 https://status.aws.amazon.com/data.json 2>/dev/null \
+  | /opt/homebrew/bin/jq -r '.current[]? | "\(.service_name): \(.summary)"' 2>/dev/null \
+  | head -10
+[ "${PIPESTATUS[0]}" -ne 0 ] && echo "(no response)"
+
+bold "Recent external monitoring (last 20 entries)"
+if [ -f "$HOME/.netmon/logs/external.log" ]; then
+  tail -20 "$HOME/.netmon/logs/external.log"
+else
+  echo "(no external.log yet — launchd job hasn't run)"
+fi
+
+bold "Live ping to key targets"
+for t in 1.1.1.1 8.8.8.8; do
+  rtt="$(/sbin/ping -c 2 -W 2000 "$t" 2>/dev/null | tail -1 | awk -F'/' '{print $5}')"
+  printf "  %-12s %s ms\n" "$t" "${rtt:-timeout}"
+done

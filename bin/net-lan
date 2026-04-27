@@ -1,0 +1,48 @@
+#!/bin/bash
+# net-lan — What's on my network?
+# Runs a fresh LAN scan and shows current devices plus diff against baseline.
+# To set or reset baseline: net-lan --baseline
+
+set -u
+
+STATE_DIR="$HOME/.netmon/state"
+KNOWN="$STATE_DIR/lan-known.txt"
+CURRENT="$STATE_DIR/lan-current.txt"
+mkdir -p "$STATE_DIR"
+
+if [ "${1:-}" = "--baseline" ]; then
+  rm -f "$KNOWN"
+  echo "Baseline cleared. Running fresh scan..."
+fi
+
+echo "Running LAN scan (ping sweep, ~6s)..."
+if ! launchctl start com.zaeem.netmon.lan-scan 2>/dev/null; then
+  echo "  warning: launchd job not loaded; run install.sh from the project folder."
+  exit 1
+fi
+# Worker runs async; wait for it to finish writing state files.
+sleep 7
+
+echo
+echo "=== Current devices ==="
+if [ -f "$CURRENT" ]; then
+  cat "$CURRENT"
+else
+  echo "(no scan output)"
+fi
+
+echo
+if [ ! -f "$KNOWN" ] || [ "${1:-}" = "--baseline" ]; then
+  echo "Baseline saved to $KNOWN"
+else
+  new_devices="$(comm -23 "$CURRENT" "$KNOWN" 2>/dev/null)"
+  missing_devices="$(comm -13 "$CURRENT" "$KNOWN" 2>/dev/null)"
+  if [ -z "$new_devices" ] && [ -z "$missing_devices" ]; then
+    echo "Diff vs baseline: no changes."
+  else
+    [ -n "$new_devices" ] && { echo "=== New (not in baseline) ==="; echo "$new_devices"; }
+    [ -n "$missing_devices" ] && { echo "=== Missing (in baseline but not seen now) ==="; echo "$missing_devices"; }
+    echo
+    echo "To accept current as new baseline: net-lan --baseline"
+  fi
+fi

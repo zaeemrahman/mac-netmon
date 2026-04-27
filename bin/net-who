@@ -1,0 +1,10 @@
+#!/bin/bash
+# net-who — What is my Mac talking to right now?
+# Lists established outbound connections grouped by process.
+
+echo "=== Established outbound connections ==="
+echo
+/usr/sbin/lsof -i -P -n 2>/dev/null \
+  | awk 'NR==1 || /ESTABLISHED/' \
+  | awk '{printf "%-25s %-8s %s\n", $1, $2, $9}' \
+  | (read -r header; echo "$header"; sort)

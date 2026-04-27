@@ -1,0 +1,27 @@
+#!/bin/bash
+# net-remote — Is anyone connected to me?
+# Bundles sharing-service state, active sessions, login history,
+# and recent SharingDaemon log entries.
+
+bold() { printf "\n\033[1m%s\033[0m\n" "$1"; }
+
+bold "Remote Login (SSH)"
+/usr/sbin/systemsetup -getremotelogin 2>/dev/null || echo "(needs sudo for full status)"
+
+bold "Sharing services running (launchd)"
+/bin/launchctl list 2>/dev/null | grep -iE 'sharing|screensharing|remotelogin|remotemanagement|appleeventsd' || echo "(none)"
+
+bold "Active TTY/console sessions (who)"
+/usr/bin/who
+
+bold "Active sessions with idle time (w)"
+/usr/bin/w
+
+bold "Login history (last 20)"
+/usr/bin/last -20
+
+bold "Listening ports (potential inbound entry points)"
+/usr/sbin/lsof -i -P -n 2>/dev/null | awk 'NR==1 || /LISTEN/'
+
+bold "SharingDaemon log (last 24h)"
+/usr/bin/log show --predicate 'subsystem == "com.apple.SharingDaemon"' --last 24h 2>/dev/null | tail -40 || echo "(no entries)"

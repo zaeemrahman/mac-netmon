@@ -1,0 +1,81 @@
+#!/bin/bash
+# net-report — One-page summary of the last 24 hours.
+
+set -u
+
+LOGS="$HOME/.netmon/logs"
+
+bold() { printf "\n\033[1m%s\033[0m\n" "$1"; }
+
+echo "Net-mon report — generated $(date)"
+echo "============================================"
+
+bold "1. Heartbeat & downtime (last 24h)"
+if [ -f "$LOGS/heartbeat.log" ]; then
+  total="$(tail -1500 "$LOGS/heartbeat.log" | wc -l | tr -d ' ')"
+  up="$(tail -1500 "$LOGS/heartbeat.log" | grep -c 'net=up' || true)"
+  down="$(tail -1500 "$LOGS/heartbeat.log" | grep -c 'net=down' || true)"
+  echo "  Heartbeats logged (rolling): $total"
+  echo "  Network up:   $up"
+  echo "  Network down: $down"
+  echo "  Run 'net-down' for full downtime breakdown."
+else
+  echo "  (no heartbeat log yet)"
+fi
+
+bold "2. External targets (last 24h, avg latency)"
+if [ -f "$LOGS/external.log" ]; then
+  awk -F'\t' '$3=="ping" && $4!="timeout" {sum[$2]+=$4; n[$2]++} END {for (t in sum) printf "  %-18s %.1f ms (n=%d)\n", t, sum[t]/n[t], n[t]}' "$LOGS/external.log" | sort
+  echo
+  cf_status="$(grep cloudflare "$LOGS/external.log" 2>/dev/null | tail -1 | awk -F'\t' '{print $4}')"
+  echo "  Cloudflare last status: ${cf_status:-unknown}"
+  timeouts="$(grep -c timeout "$LOGS/external.log" 2>/dev/null || echo 0)"
+  echo "  Total timeouts ever: $timeouts"
+else
+  echo "  (no external.log yet)"
+fi
+
+bold "3. Top outbound destinations (last 24h)"
+if [ -f "$LOGS/outbound.log" ]; then
+  awk '/->/ {print $1, $3}' "$LOGS/outbound.log" \
+    | sort | uniq -c | sort -rn | head -10 \
+    | awk '{printf "  %5d  %-25s %s\n", $1, $2, $3}'
+else
+  echo "  (no outbound.log yet)"
+fi
+
+bold "4. LAN changes (last 24h)"
+if [ -f "$LOGS/lan.log" ]; then
+  changes="$(grep -E 'new|missing' "$LOGS/lan.log" 2>/dev/null | tail -10)"
+  if [ -z "$changes" ]; then
+    echo "  No new/missing devices logged."
+  else
+    echo "$changes" | sed 's/^/  /'
+  fi
+else
+  echo "  (no lan.log yet)"
+fi
+
+bold "5. Inbound / sharing services state"
+sharing="$(/bin/launchctl list 2>/dev/null | grep -iE 'sharing|screensharing|remotelogin|remotemanagement' | awk '{print $3}' | sort -u)"
+if [ -z "$sharing" ]; then
+  echo "  No sharing services running."
+else
+  echo "$sharing" | sed 's/^/  /'
+fi
+last_logins="$(/usr/bin/last -5 2>/dev/null | head -5)"
+echo
+echo "  Recent logins:"
+echo "$last_logins" | sed 's/^/    /'
+
+bold "6. Recent kernel panics (last 7 days)"
+panics="$(find /Library/Logs/DiagnosticReports -name '*.panic' -mtime -7 2>/dev/null)"
+if [ -z "$panics" ]; then
+  echo "  None."
+else
+  echo "$panics" | sed 's/^/  /'
+fi
+
+echo
+echo "============================================"
+echo "Drill down with: net-where, net-who, net-remote, net-lan, net-status, net-down"
